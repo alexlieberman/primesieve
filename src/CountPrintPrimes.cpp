@@ -20,6 +20,7 @@
 #include <primesieve/forward.hpp>
 #include <primesieve/macros.hpp>
 #include <primesieve/pmath.hpp>
+#include <primesieve/popcnt.hpp>
 #include <primesieve/util.hpp>
 
 #include <stdint.h>
@@ -108,12 +109,11 @@ CountPrintPrimes::CountPrintPrimes(PrimeSieve& ps) :
     initCounts();
 }
 
-/// Initialize the lookup tables to count the number
-/// of twins, triplets, ... per byte
+/// Initialize the lookup tables to count triplets through sextuplets per byte
 ///
 void CountPrintPrimes::initCounts()
 {
-  for (unsigned i = 1; i < counts_.size(); i++)
+  for (unsigned i = 2; i < counts_.size(); i++)
   {
     if (ps_.isCount(i))
     {
@@ -161,8 +161,24 @@ void CountPrintPrimes::sieve()
 
 void CountPrintPrimes::countkTuplets()
 {
-  // i = 1 twins, i = 2 triplets, ...
-  for (unsigned i = 1; i < counts_.size(); i++)
+  if (ps_.isCount(1))
+  {
+    // The low bits of the three twin masks in each byte are 1, 3 and 6
+    constexpr uint64_t twinMask = 0x4a4a4a4a4a4a4a4a;
+    const uint64_t* sieve = sieve_.data();
+    uint64_t sum = 0;
+
+    for (std::size_t i = 0; i < sieve_.size(); i++)
+    {
+      uint64_t bits = sieve[i];
+      sum += popcnt64(bits & (bits >> 1) & twinMask);
+    }
+
+    counts_[1] += sum;
+  }
+
+  // i = 2 triplets, i = 3 quadruplets, ...
+  for (unsigned i = 2; i < counts_.size(); i++)
   {
     if (ps_.isCount(i))
     {
