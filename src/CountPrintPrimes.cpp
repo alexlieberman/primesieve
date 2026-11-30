@@ -228,6 +228,32 @@ void CountPrintPrimes::printkTuplets()
   while (!ps_.isPrint(i))
     i++;
 
+  if (i == 1)
+  {
+    constexpr uint64_t twinStarts = tupleStarts(2) * 0x0101010101010101;
+
+    for (std::size_t j = 0; j < sieve_.size(); j++, low += 8 * 30)
+    {
+      uint64_t bits = to_littleendian(sieve_[j]);
+      uint64_t pairs = bits & (bits >> 1) & twinStarts;
+
+      for (; pairs != 0; pairs &= pairs - 1)
+      {
+        uint64_t prime = nextPrime(pairs, low);
+        charBuffer_.push_back('(');
+        append_prime_as_string(charBuffer_, prime);
+        charBuffer_.push_back(',');
+        charBuffer_.push_back(' ');
+        append_prime_as_string(charBuffer_, prime + 2);
+        charBuffer_.push_back(')');
+        charBuffer_.push_back('\n');
+      }
+    }
+
+    std::cout.write(charBuffer_.data(), charBuffer_.size());
+    return;
+  }
+
   for (std::size_t j = 0; j < sieveBytes; j++, low += 30)
   {
     for (auto* bitmask = bitmasks[i]; *bitmask <= sieve[j]; bitmask++)
